@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Мини квест для моей Кусь</title>
+  <!-- Подключение Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Подключение шрифтов Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Основные стили и шрифт */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(ellipse at top, #1b284d 0%, #0d152c 48%, #070b18 100%);
+      color: #f6f2ea;
+      min-height: 100vh;
+      overflow-x: hidden;
+      margin: 0;
+    }
+
+    .font-serif-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    /* Слои для снега и эффектов сердечек */
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* Эффект матового стекла для карточек */
+    .glass-card {
+      background: rgba(18, 26, 52, 0.68);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(242, 208, 164, 0.25);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 240, 230, 0.08);
+    }
+
+    /* Главная акцентная кнопка */
+    .accent-btn {
+      background: linear-gradient(135deg, #f1c69c 0%, #df8ea3 100%);
+      color: #191624;
+      box-shadow: 0 8px 25px rgba(223, 142, 163, 0.32);
+      transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
+    }
+
+    .accent-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px rgba(223, 142, 163, 0.48);
+      filter: brightness(1.06);
+    }
+
+    .accent-btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    /* Вторичная кнопка */
+    .secondary-btn {
+      background: rgba(255, 248, 244, 0.08);
+      border: 1px solid rgba(241, 198, 156, 0.35);
+      color: #f6f2ea;
+      transition: all 0.22s ease;
+    }
+
+    .secondary-btn:hover {
+      background: rgba(241, 198, 156, 0.16);
+      border-color: rgba(241, 198, 156, 0.65);
+      transform: translateY(-1px);
+    }
+
+    /* Кнопки вариантов ответа */
+    .option-btn {
+      background: rgba(255, 248, 244, 0.05);
+      border: 1px solid rgba(241, 198, 156, 0.24);
+      transition: all 0.24s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: rgba(241, 198, 156, 0.14);
+      border-color: rgba(241, 198, 156, 0.58);
+      transform: translateY(-1px);
+    }
+
+    .option-btn.selected {
+      background: rgba(241, 198, 156, 0.2);
+      border-color: #f1c69c;
+      box-shadow: 0 0 18px rgba(241, 198, 156, 0.22);
+    }
+
+    .option-btn.correct {
+      background: rgba(74, 222, 128, 0.18);
+      border-color: rgba(134, 239, 172, 0.78);
+      box-shadow: 0 0 22px rgba(74, 222, 128, 0.22);
+    }
+
+    .option-btn.wrong {
+      background: rgba(248, 113, 113, 0.16);
+      border-color: rgba(252, 165, 165, 0.62);
+    }
+
+    /* Анимация тряски при ошибке */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    .shake {
+      animation: shake 0.42s ease;
+    }
+
+    /* Анимация появления элементов */
+    .fade-in-up {
+      animation: fadeInUp 0.45s ease forwards;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Поле ввода номера дома */
+    .custom-input {
+      background: rgba(255, 250, 245, 0.06);
+      border: 1px solid rgba(241, 198, 156, 0.3);
+      transition: all 0.25s ease;
+    }
+
+    .custom-input:focus {
+      outline: none;
+      border-color: #f1c69c;
+      background: rgba(255, 250, 245, 0.11);
+      box-shadow: 0 0 20px rgba(241, 198, 156, 0.22);
+    }
+
+    /* Стили убегающей кнопки */
+    #noBtn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #e6dfd8;
+      transition: left 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  top 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.2s ease;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #yesBtn {
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  box-shadow 0.28s ease;
+    }
+
+    /* Стили конверта */
+    .envelope-wrapper {
+      perspective: 1000px;
+    }
+
+    .envelope {
+      position: relative;
+      width: 100%;
+      max-width: 340px;
+      height: 220px;
+      margin: 0 auto;
+      background: linear-gradient(145deg, #f7ebe0 0%, #ead5c5 100%);
+      border-radius: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+      transition: transform 0.35s ease;
+      overflow: hidden;
+    }
+
+    .envelope:hover {
+      transform: translateY(-4px) scale(1.015);
+    }
+
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(180deg, #f0dfd1 0%, #e2c8b6 100%);
+      clip-path: polygon(0 0, 100% 0, 50% 56%);
+      transform-origin: top center;
+      transition: transform 0.72s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 4;
+    }
+
+    .envelope-pocket {
+      position: absolute;
+      inset: 0;
+      clip-path: polygon(0 100%, 0 38%, 50% 60%, 100% 38%, 100% 100%);
+      background: linear-gradient(180deg, #eedccc 0%, #e5cbb9 100%);
+      z-index: 3;
+    }
+
+    .wax-seal {
+      position: absolute;
+      top: 52%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 58px;
+      height: 58px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 30%, #f0a8b8 0%, #c85f79 65%, #8f354b 100%);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35), inset 0 2px 3px rgba(255, 240, 245, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .envelope.open .envelope-flap {
+      transform: rotateX(180deg);
+      z-index: 1;
+    }
+
+    .envelope.open .wax-seal {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.6);
+    }
+
+    /* Бумага открытого письма */
+    .letter-paper {
+      background: linear-gradient(180deg, #fffaf6 0%, #f7ece4 100%);
+      color: #2b2326;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.52);
+      border: 1px solid rgba(223, 142, 163, 0.35);
+    }
+
+    /* Кастомный чекбокс для планов */
+    .plan-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      min-width: 22px;
+      border-radius: 7px;
+      border: 1.5px solid #d18599;
+      background: #ffffff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    .plan-checkbox:checked {
+      background: linear-gradient(135deg, #e799ac 0%, #c85f79 100%);
+      border-color: #c85f79;
+    }
+
+    .plan-checkbox:checked::after {
+      content: '✓';
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    /* Всплывающее уведомление */
+    #toast {
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      z-index: 80;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center px-4 py-8 sm:py-12 relative">
+
+  <!-- Фоновый снег и салют из сердечек -->
+  <canvas id="snowCanvas"></canvas>
+  <canvas id="fxCanvas"></canvas>
+
+  <!-- Декоративное мягкое свечение -->
+  <div class="fixed top-0 left-1/2 -translate-x-1/2 w-[520px] h-[300px] rounded-full bg-rose-300/15 blur-[120px] pointer-events-none z-0"></div>
+  <div class="fixed bottom-0 right-1/4 w-[380px] h-[260px] rounded-full bg-amber-200/10 blur-[110px] pointer-events-none z-0"></div>
+
+  <!-- Всплывающее уведомление -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 px-5 py-3 rounded-2xl bg-slate-900/95 border border-amber-200/40 text-amber-50 text-sm shadow-2xl opacity-0 pointer-events-none translate-y-3 text-center max-w-[90vw]">
+    Скопировано!
+  </div>
+
+  <!-- Основной контейнер квеста -->
+  <main class="relative z-10 w-full max-w-xl mx-auto flex flex-col gap-5">
+
+    <!-- Индикатор прогресса -->
+    <div id="progressContainer" class="hidden w-full px-1 transition-opacity duration-500">
+      <div class="flex items-center justify-between text-xs text-rose-100/80 mb-2 tracking-wide font-medium">
+        <span id="stageLabel">Этап 1 из 5</span>
+        <span id="progressPercent">20%</span>
+      </div>
+      <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+        <div id="progressBar" class="h-full rounded-full bg-gradient-to-r from-amber-200 via-rose-300 to-pink-400 transition-all duration-700 ease-out" style="width: 0%;"></div>
+      </div>
+    </div>
+
+    <!-- ЭКРАН 0: ПРИВЕТСТВИЕ -->
+    <section id="stage-0" class="glass-card rounded-3xl p-7 sm:p-10 text-center fade-in-up">
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-200/20 to-rose-300/20 border border-rose-200/30 mb-6 text-rose-200">
+        <svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+      </div>
+
+      <p class="text-[11px] uppercase tracking-[0.26em] text-amber-200/85 mb-3 font-medium">Новогодний сюрприз</p>
+      <h1 class="font-serif-title text-4xl sm:text-5xl font-semibold text-amber-50 leading-tight mb-4">
+        Мини квест для моей Кусь
+      </h1>
+      <p class="text-sm sm:text-[15px] text-slate-200/90 leading-relaxed max-w-md mx-auto mb-8 font-light">
+        Я решил освежить твою память, как у нас всё начиналось и собрал вопросы и загадки о начале нашего близкого общения и отношений. Пройди их до конца моя любовь.
+      </p>
+
+      <button id="startQuestBtn" type="button" class="accent-btn w-full sm:w-auto px-10 py-3.5 rounded-2xl text-sm sm:text-base font-medium tracking-wide cursor-pointer">
+        Начать квест
+      </button>
+    </section>
+
+    <!-- ЭКРАН 1: ВОПРОС 1 -->
+    <section id="stage-1" class="hidden glass-card rounded-3xl p-6 sm:p-9 fade-in-up">
+      <p class="text-xs uppercase tracking-[0.22em] text-amber-200/80 mb-2 font-medium">Этап 1 из 5</p>
+      <h2 class="font-serif-title text-3xl sm:text-4xl font-semibold text-amber-50 leading-snug mb-6">
+        В какой день мы признались в любви друг другу?
+      </h2>
+
+      <div class="flex flex-col gap-3" id="options-1">
+        <button type="button" data-stage="1" data-correct="false" data-label="30 августа" class="option-btn w-full text-left px-5 py-4 rounded-2xl text-sm sm:text-base text-amber-50/95 cursor-pointer">
+          1. 30 августа
+        </button>
+        <button type="button" data-stage="1" data-correct="false" data-label="1 сентября" class="option-btn w-full text-left px-5 py-4 rounded-2xl text-sm sm:text-base text-amber-50/95 cursor-pointer">
+          2. 1 сентября
+        </button>
+        <button type="button" data-stage="1" data-correct="false" data-label="10 октября" class="option-btn w-full text-left px-5 py-4 rounded-2xl text-sm sm:text-base text-amber-50/95 cursor-pointer">
+          3. 10 октября
+        </button>
+        <button type="button" data-stage="1" data-correct="true" data-label="13 сентября" class="option-btn w-full text-left px-5 py-4 rounded-2xl text-sm sm:text-base text-amber-50/95 cursor-pointer">
+          4. 13 сентября
+        </button>
+      </div>
+
+      <p id="hint-1" class="hidden mt-4 text-sm text-rose-200/95 text-center fade-in-up"></p>
+
+      <div id="reply-1" class="hidden mt-6 p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-amber-200/15 to-rose-300/10 border border-amber-200/25 text-sm sm:text-[15px] text-amber-50/95 leading-relaxed fade-in-up">
+        Именно в этот день мы осознали, что любим друг друга и признались в этом, в мой последний день работы оператором рядом с моей любимой.
+      </div>
+
+      <div id="next-1" class="hidden mt-6 flex justify-end fade-in-up">
+        <button type="button" data-goto="2" class="next-stage-btn accent-btn w-full sm:w-auto px-8 py-3 rounded-2xl text-sm font-medium cursor-pointer">
+          Дальше
+        </button>
+      </div>
+    </section>
+
+    <!-- ЭКРАН 2: ВОПРОС 2 -->
+    <section id="stage-2" class="hidden glass-card rounded-3xl p-6 sm:p-9 fade-in-up">
+      <p class="text-xs uppercase tracking-[0.22em] text-amber-200/80 mb-2 font-medium">Этап 2 из 5</p>
+      <h2 class="font-serif-title text-3xl sm:text-4xl font-semibold text-amber-50 leading-snug mb-6">
+        Когда мы с тобой впервые поцеловались?
+      </h2>
+
+      <div class="flex flex-col gap-3" id="options-2">
+        <button type="button" data-stage="2" data-correct="false" data-label="28 сентября" class="option-btn w-full text-left px-5 py-4 rounded-2xl text-sm sm:text-base text-amber-50/95 cursor-pointer">
+          1. 28 сентября
+        </button>
+        <button type="button" data-stage="2" data-correct="false" data-label="2 октября" class="option-btn w-full text-left px-5 py-4 rounded-2xl text-sm sm:text-base text-amber-50/95 cursor-pointer">
+          2. 2 октября
+        </button>
+        <button type="button" data-stage="2" data-correct="true" data-label="16 октября" class="option-btn w-full text-left px-5 py-4 rounded-2xl text-sm sm:text-base text-amber-50/95 cursor-pointer">
+          3. 16 октября
+        </button>
+        <button type="button" data-stage="2" data-correct="false" data-label="12 ноября" class="option-btn w-full text-left px-5 py-4 rounded-2xl text-sm sm:text-base text-amber-50/95 cursor-pointer">
+          4. 12 ноября
+        </button>
+      </div>
+
+      <p id="hint-2" class="hidden mt-4 text-sm text-rose-200/95 text-center fade-in-up"></p>
+
+      <div id="reply-2" class="hidden mt-6 p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-amber-200/15 to-rose-300/10 border border-amber-200/25 text-sm sm:text-[15px] text-amber-50/95 leading-relaxed fade-in-up">
+        Да, именно в этот день мы с тобой поцеловались впервые и это было великолепно и незабываемо. Я безумно тебя люблю
+      </div>
+
+      <div id="next-2" class="hidden mt-6 flex justify-end fade-in-up">
+        <button type="button" data-goto="3" class="next-stage-btn accent-btn w-full sm:w-auto px-8 py-3 rounded-2xl text-sm font-medium cursor-pointer">
+          Дальше
+        </button>
+      </div>
+    </section>
+
+    <!-- ЭКРАН 3: ВОПРОС 3 -->
+    <section id="stage-3" class="hidden glass-card rounded-3xl p-6 sm:p-9 fade-in-up">
+      <p class="text-xs uppercase tracking-[0.22em] text-amber-200/80 mb-2 font-medium">Этап 3 из 5</p>
+      <h2 class="font-serif-title text-3xl sm:text-4xl font-semibold text-amber-50 leading-snug mb-5">
+        Какой номер у дома в котором мы провели наш лучший день и когда это было?
+      </h2>
+
+      <p class="text-xs uppercase tracking-[0.18em] text-rose-200/80 mb-3">Выбери дату:</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5" id="options-3">
+        <button type="button" data-date="20 октября" class="option-btn stage3-date-btn w-full text-left px-4 py-3.5 rounded-2xl text-sm text-amber-50/95 cursor-pointer">
+          1. 20 октября
+        </button>
+        <button type="button" data-date="8 ноября" class="option-btn stage3-date-btn w-full text-left px-4 py-3.5 rounded-2xl text-sm text-amber-50/95 cursor-pointer">
+          2. 8 ноября
+        </button>
+        <button type="button" data-date="5 декабря" class="option-btn stage3-date-btn w-full text-left px-4 py-3.5 rounded-2xl text-sm text-amber-50/95 cursor-pointer">
+          3. 5 декабря
+        </button>
+        <button type="button" data-date="12 ноября" class="option-btn stage3-date-btn w-full text-left px-4 py-3.5 rounded-2xl text-sm text-amber-50/95 cursor-pointer">
+          4. 12 ноября
+        </button>
+      </div>
+
+      <p class="text-xs uppercase tracking-[0.18em] text-rose-200/80 mb-2">И введи номер дома:</p>
+      <div class="flex flex-col sm:flex-row gap-3">
+        <input
+          id="houseInput"
+          type="text"
+          inputmode="numeric"
+          placeholder="Введи номер дома"
+          class="custom-input flex-1 px-4 py-3.5 rounded-2xl text-sm sm:text-base text-amber-50 placeholder-slate-400"
+        />
+        <button id="checkStage3Btn" type="button" class="accent-btn px-7 py-3.5 rounded-2xl text-sm font-medium cursor-pointer whitespace-nowrap">
+          Проверить
+        </button>
+      </div>
+
+      <p id="hint-3" class="hidden mt-4 text-sm text-rose-200/95 text-center fade-in-up"></p>
+
+      <div id="reply-3" class="hidden mt-6 p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-amber-200/15 to-rose-300/10 border border-amber-200/25 text-sm sm:text-[15px] text-amber-50/95 leading-relaxed fade-in-up">
+        8 ноября в доме 121, на Дериглазова мы провели наш самый лучший день вместе. Ты и я, это было незабываемо и я безумно хочу это повторить и чтобы таким был каждый день у нас.
+      </div>
+
+      <div id="next-3" class="hidden mt-6 flex justify-end fade-in-up">
+        <button type="button" data-goto="4" class="next-stage-btn accent-btn w-full sm:w-auto px-8 py-3 rounded-2xl text-sm font-medium cursor-pointer">
+          Дальше
+        </button>
+      </div>
+    </section>
+
+    <!-- ЭКРАН 4: ВОПРОС 4 -->
+    <section id="stage-4" class="hidden glass-card rounded-3xl p-6 sm:p-9 fade-in-up">
+      <p class="text-xs uppercase tracking-[0.22em] text-amber-200/80 mb-2 font-medium">Этап 4 из 5</p>
+      <h2 class="font-serif-title text-3xl sm:text-4xl font-semibold text-amber-50 leading-snug mb-6">
+        Сколько я хочу, чтобы у нас было детей минимум и в каком порядке?
+      </h2>
+
+      <div class="flex flex-col gap-3" id="options-4">
+        <button type="button" data-stage="4" data-correct="true" data-label="3, мальчик девочка мальчик" class="option-btn w-full text-left px-5 py-4 rounded-2xl text-sm sm:text-base text-amber-50/95 cursor-pointer">
+          1. 3, мальчик девочка мальчик
+        </button>
+        <button type="button" data-stage="4" data-correct="false" data-label="2, мальчик девочка" class="option-btn w-full text-left px-5 py-4 rounded-2xl text-sm sm:text-base text-amber-50/95 cursor-pointer">
+          2. 2, мальчик девочка
+        </button>
+        <button type="button" data-stage="4" data-correct="false" data-label="3, мальчик мальчик девочка" class="option-btn w-full text-left px-5 py-4 rounded-2xl text-sm sm:text-base text-amber-50/95 cursor-pointer">
+          3. 3, мальчик мальчик девочка
+        </button>
+        <button type="button" data-stage="4" data-correct="false" data-label="4, мальчик мальчик мальчик девочка" class="option-btn w-full text-left px-5 py-4 rounded-2xl text-sm sm:text-base text-amber-50/95 cursor-pointer">
+          4. 4, мальчик мальчик мальчик девочка
+        </button>
+      </div>
+
+      <p id="hint-4" class="hidden mt-4 text-sm text-rose-200/95 text-center fade-in-up"></p>
+
+      <div id="reply-4" class="hidden mt-6 p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-amber-200/15 to-rose-300/10 border border-amber-200/25 text-sm sm:text-[15px] text-amber-50/95 leading-relaxed fade-in-up">
+        Да, мой Кусь, я хочу, чтобы у нас было как минимум трое прекрасных детей. Самый старший мальчик защитник, средняя девочка, невероятно добрая, красивая и нежная, как ты и самый младший мальчик. Я уже их всех люблю. Это минимум с тобой, а как будет дальше мы увидим. Я тебя обожаю.
+      </div>
+
+      <div id="next-4" class="hidden mt-6 flex justify-end fade-in-up">
+        <button type="button" data-goto="5" class="next-stage-btn accent-btn w-full sm:w-auto px-8 py-3 rounded-2xl text-sm font-medium cursor-pointer">
+          Дальше
+        </button>
+      </div>
+    </section>
+
+    <!-- ЭКРАН 5: ФИНАЛЬНЫЙ ВОПРОС -->
+    <section id="stage-5" class="hidden glass-card rounded-3xl p-7 sm:p-10 text-center fade-in-up">
+      <p class="text-xs uppercase tracking-[0.22em] text-amber-200/80 mb-3 font-medium">Этап 5 из 5</p>
+      <h2 class="font-serif-title text-3xl sm:text-4xl font-semibold text-amber-50 leading-snug mb-8">
+        Ты хочешь вступить со мной в отношения в этом году и войти в следующий год в статусе моей девушки?
+      </h2>
+
+      <div id="choiceArea" class="relative w-full min-h-[150px] flex flex-col sm:flex-row items-center justify-center gap-4">
+        <button id="yesBtn" type="button" class="accent-btn px-10 py-4 rounded-2xl text-base font-semibold tracking-wide cursor-pointer z-10">
+          Да ❤️
+        </button>
+        <button id="noBtn" type="button" class="px-9 py-4 rounded-2xl text-base font-medium cursor-pointer z-20">
+          Нет
+        </button>
+      </div>
+
+      <p id="noHint" class="mt-4 text-xs text-rose-200/85 h-5 transition-opacity duration-300 opacity-0">
+        Хи хи, эту кнопку нельзя нажать
+      </p>
+    </section>
+
+    <!-- ЭКРАН 6: КОНВЕРТ, ПИСЬМО, ФОТО, ПЛАНЫ И ОТЧЁТ -->
+    <section id="stage-6" class="hidden flex flex-col items-center gap-5 fade-in-up">
+
+      <!-- Закрытый конверт -->
+      <div id="envelopeBox" class="w-full glass-card rounded-3xl p-7 sm:p-10 text-center">
+        <p class="text-xs uppercase tracking-[0.22em] text-amber-200/80 mb-2 font-medium">Ура! ❤️</p>
+        <h2 class="font-serif-title text-3xl sm:text-4xl font-semibold text-amber-50 mb-3">
+          Открой меня, Кусь
+        </h2>
+        <p class="text-sm text-slate-200/85 mb-8 font-light">
+          Нажми на конверт, чтобы прочитать письмо
+        </p>
+
+        <div class="envelope-wrapper py-2">
+          <div id="envelope" class="envelope">
+            <div class="envelope-flap"></div>
+            <div class="envelope-pocket"></div>
+            <div class="wax-seal">
+              <svg class="w-6 h-6 text-white/95" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+              </svg>
+            </div>
+            <div class="absolute bottom-4 inset-x-0 text-center z-4">
+              <span class="font-serif-title text-lg tracking-wide text-rose-950/80 italic">Открой меня, Кусь</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Открытое письмо -->
+      <div id="letterCard" class="hidden w-full letter-paper rounded-3xl p-6 sm:p-10 fade-in-up">
+        <div class="flex items-center justify-between border-b border-rose-900/15 pb-4 mb-6">
+          <span class="font-serif-title text-2xl sm:text-3xl font-semibold text-rose-900">С Новым годом, моя Кусь</span>
+          <span class="text-xs text-rose-900/60 tracking-widest uppercase">31.12</span>
+        </div>
+
+        <div class="text-stone-800 text-sm sm:text-[15px] leading-relaxed space-y-4">
+          <p class="font-medium text-rose-900">Моя любимая Кусь &lt;3</p>
+
+          <p>
+            Этот год стал самым важным в моей жизни и разделил её на до и после. Именно в этом году я встретил тебя, свою любовь, самого близкого и родного человека, своё будущее. Я благодарен тебе за всё, за то, что тебя встретил, за те эмоции и чувства, которые я узнал благодаря тебе. Ты действительно невероятная. Настолько добрая, открытая и жизнерадостная, моя самая нежная любимка. Я не могу представить себя без тебя, я знаю, что ты, именно ты та, с кем я хочу пройти эту жизнь и путь до конца. Ты моё прошлое, настоящее и будущее.
+          </p>
+
+          <p>
+            Всё, чего я хочу в Новом году, это войти в него с тобой, в статусе своей девушки. Просыпаться, видя тебя, засыпать с тобой, преодолевать любые трудности и строить нашу жизнь вместе. Путешествовать, развиваться, идти вверх, в будущем сыграть свадьбу и однажды увидеть наших прекрасных малышей, которых я уже люблю больше жизни. Ты знаешь, что для меня ты №1, приоритет, и всегда будешь им. Ты меня полюбила, приняла таким, какой я есть, стала частью моей жизни, только тебе я открылся полностью и доверился, тебе единственной, и ты моя, только моя навсегда.
+          </p>
+
+          <p>
+            В Новом году я хочу пожелать тебе счастья и успехов, чтобы ты достигла всех своих целей и сбылись все твои мечты. Желаю тебе крепкого здоровья и радости, а я всегда и во всём тебя поддержу, помогу и буду рядом. Я безумно сильно тебя люблю, моя драгоценная. С наступающим Новым годом!
+          </p>
+
+          <p class="font-semibold text-rose-900 pt-1">Твой Кит &lt;3</p>
+        </div>
+
+        <!-- Блок фотографии под письмом -->
+        <div class="mt-8">
+          <div class="rounded-2xl overflow-hidden shadow-xl border border-rose-200/80 bg-rose-50/90">
+            <img
+              id="couplePhoto"
+              src="Gemini_Generated_Image_4b5f1ca75890255c.jpeg"
+              alt="Наше новогоднее фото"
+              class="w-full h-auto object-cover block"
+            />
+            <!-- Запасная карточка, если файл фото не найден рядом -->
+            <div id="photoFallback" class="hidden p-6 sm:p-8 text-center bg-gradient-to-br from-rose-50 via-amber-50/60 to-rose-100/70">
+              <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-rose-200/60 text-rose-800 mb-3">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                  <polyline points="21 15 16 10 5 21"></polyline>
+                </svg>
+              </div>
+              <p class="text-sm font-medium text-rose-950 mb-1">Наше новогоднее фото</p>
+              <p class="text-xs text-rose-900/75 leading-relaxed max-w-sm mx-auto mb-4">
+                Положи файл <span class="font-semibold">Gemini_Generated_Image_4b5f1ca75890255c.jpeg</span> рядом с этим сайтом или выбери фото с устройства:
+              </p>
+              <label class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white border border-rose-300/80 text-xs font-medium text-rose-900 shadow-sm hover:bg-rose-50 transition cursor-pointer">
+                <span>Выбрать фото с устройства</span>
+                <input id="photoUploadInput" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+          </div>
+          <p class="mt-3 text-center text-xs sm:text-sm text-rose-900/85 italic leading-relaxed">
+            Пусть в новом году таких моментов у нас будет бесконечно много. Обнимаю тебя крепко, Кусь.
+          </p>
+        </div>
+
+        <!-- Блок планов на 2027 год -->
+        <div class="mt-8 p-5 sm:p-6 rounded-2xl bg-white/85 border border-rose-200/90 shadow-sm">
+          <h3 class="font-serif-title text-2xl sm:text-3xl font-semibold text-rose-900 mb-4 text-center">
+            Планы на 2027 год
+          </h3>
+
+          <div class="flex flex-col gap-3 text-sm text-stone-800" id="plansList">
+            <label class="flex items-start gap-3 cursor-pointer select-none">
+              <input type="checkbox" class="plan-checkbox mt-0.5" data-plan-id="plan-1" data-plan-title="Повторить тот самый день, как 8 ноября на этих новогодних праздниках" />
+              <span class="plan-text transition-colors">Повторить тот самый день, как 8 ноября на этих новогодних праздниках</span>
+            </label>
+            <label class="flex items-start gap-3 cursor-pointer select-none">
+              <input type="checkbox" class="plan-checkbox mt-0.5" data-plan-id="plan-2" data-plan-title="Съехаться и жить вместе" />
+              <span class="plan-text transition-colors">Съехаться и жить вместе</span>
+            </label>
+            <label class="flex items-start gap-3 cursor-pointer select-none">
+              <input type="checkbox" class="plan-checkbox mt-0.5" data-plan-id="plan-3" data-plan-title="Съездить куда-нибудь вдвоём, например в Питер в марте и на море в июне" />
+              <span class="plan-text transition-colors">Съездить куда-нибудь вдвоём, например в Питер в марте и на море в июне</span>
+            </label>
+            <label class="flex items-start gap-3 cursor-pointer select-none">
+              <input type="checkbox" class="plan-checkbox mt-0.5" data-plan-id="plan-4" data-plan-title="Сделать фотки крутые" />
+              <span class="plan-text transition-colors">Сделать фотки крутые</span>
+            </label>
+          </div>
+
+          <!-- Отдельная заметная строчка вне списка чекбоксов -->
+          <div class="mt-5 p-3.5 rounded-xl bg-gradient-to-r from-rose-100/80 via-amber-50/90 to-rose-100/80 border border-rose-300/80 text-center text-sm font-medium text-rose-950">
+            Всегда быть друг у друга на первом месте
+          </div>
+
+          <!-- Кнопка подтверждения планов -->
+          <div class="mt-5 flex flex-col items-center gap-2">
+            <button
+              id="agreePlansBtn"
+              type="button"
+              disabled
+              class="w-full sm:w-auto px-9 py-3.5 rounded-2xl text-sm font-semibold tracking-wide transition-all duration-300 bg-stone-300 text-stone-500 cursor-not-allowed opacity-60"
+            >
+              Я согласна
+            </button>
+            <p id="agreePlansHint" class="text-[11px] text-rose-900/65 text-center">
+              Отметь все 4 галочки выше, чтобы кнопка загорелась
+            </p>
+          </div>
+        </div>
+
+        <!-- Приписка внизу письма -->
+        <div class="mt-6 pt-4 border-t border-rose-900/15 text-center text-xs text-rose-900/75 tracking-wide">
+          31 декабря 2026 года, запечатано любовью
+        </div>
+
+        <div class="mt-6 flex justify-center">
+          <button id="scrollToResultsBtn" type="button" class="accent-btn w-full sm:w-auto px-8 py-3 rounded-2xl text-sm font-medium cursor-pointer">
+            Посмотреть отчёт
+          </button>
+        </div>
+      </div>
+
+      <!-- Итоговый блок с отчётом для Никиты -->
+      <div id="resultsCard" class="w-full glass-card rounded-3xl p-6 sm:p-8 fade-in-up">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <p class="text-[11px] uppercase tracking-[0.2em] text-amber-200/80 font-medium">Отчёт для Никиты</p>
+            <h3 class="font-serif-title text-2xl sm:text-3xl font-semibold text-amber-50">
+              Как ты прошла квест
+            </h3>
+          </div>
+          <span id="totalAttemptsBadge" class="inline-block px-3 py-1 rounded-full bg-amber-200/15 border border-amber-200/30 text-xs text-amber-100 font-medium">
+            Всего попыток: 0
+          </span>
+        </div>
+
+        <div id="resultsList" class="flex flex-col gap-3 mb-6 text-sm text-amber-50/95"></div>
+
+        <div class="flex flex-col sm:flex-row gap-3">
+          <button id="copyResultsBtn" type="button" class="secondary-btn flex-1 px-5 py-3.5 rounded-2xl text-sm font-medium cursor-pointer">
+            Скопировать результат
+          </button>
+          <button id="sendTelegramBtn" type="button" class="accent-btn flex-1 px-5 py-3.5 rounded-2xl text-sm font-medium cursor-pointer">
+            Отправить Никите
+          </button>
+        </div>
+
+        <div id="tgInstruction" class="hidden mt-4 p-4 rounded-2xl bg-amber-200/10 border border-amber-200/25 text-xs sm:text-sm text-amber-50/95 leading-relaxed fade-in-up">
+          Результат уже скопирован! Если чат не открылся сам, зайди в Telegram к <span class="font-semibold text-amber-200">@Neloron</span> и вставь сообщение.
+        </div>
+
+        <div class="mt-5 pt-4 border-t border-white/10 flex justify-center">
+          <button id="restartQuestBtn" type="button" class="text-xs text-slate-300/80 hover:text-amber-100 underline underline-offset-4 cursor-pointer">
+            Пройти квест ещё раз
+          </button>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      // Общее число этапов с вопросами
+      var totalQuestStages = 5;
+
+      // Случайные фразы при неправильном ответе (без тире)
+      var wrongPhrases = [
+        'Неа, Кусь, мимо) Попробуй ещё раз',
+        'Ой, кто-то забыл. Давай вспоминай!',
+        'Мимо, но я верю в твою память. Ещё попытка',
+        'Близко, но нет. Включай память!',
+        'Ха, попалась! Это не тот вариант',
+        'Ага, сейчас) Подумай ещё немного'
+      ];
+
+      // Названия вопросов для отчёта
+      var questionTitles = {
+        1: '1. День признания в любви',
+        2: '2. Первый поцелуй',
+        3: '3. Лучший день и номер дома',
+        4: '4. Сколько детей и в каком порядке'
+      };
+
+      // Состояние квеста
+      var stats = createEmptyStats();
+      var selectedStage3Date = null;
+      var noAttempts = 0;
+      var agreed = false;
+      var noLabels = ['Нет', 'Точно нет?', 'Попробуй поймать', 'Неа!', 'Ну нееет', 'Жми Да!'];
+
+      function createEmptyStats() {
+        return {
+          1: { attempts: 0, wrongAnswers: [], solved: false },
+          2: { attempts: 0, wrongAnswers: [], solved: false },
+          3: { attempts: 0, wrongAnswers: [], solved: false },
+          4: { attempts: 0, wrongAnswers: [], solved: false }
+        };
+      }
+
+      function getRandomWrongPhrase() {
+        var idx = Math.floor(Math.random() * wrongPhrases.length);
+        return wrongPhrases[idx];
+      }
+
+      function showToast(message) {
+        var toast = document.getElementById('toast');
+        if (!toast) return;
+        toast.textContent = message;
+        toast.style.opacity = '1';
+        toast.style.transform = 'translate(-50%, 0)';
+        setTimeout(function () {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translate(-50%, 12px)';
+        }, 2300);
+      }
+
+      function copyTextToClipboard(text) {
+        var textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        var ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (err) {
+          ok = false;
+        }
+        document.body.removeChild(textarea);
+        return ok;
+      }
+
+      // ===== Управление убегающей кнопкой "Нет" =====
+      function removeNoButtonCompletely() {
+        var existing = document.querySelectorAll('#noBtn');
+        existing.forEach(function (btn) {
+          btn.style.display = 'none';
+          btn.remove();
+        });
+      }
+
+      function bindNoButtonEvents(btn) {
+        if (!btn) return;
+        btn.addEventListener('mouseenter', escapeNoButton);
+        btn.addEventListener('click', escapeNoButton);
+        btn.addEventListener('touchstart', escapeNoButton, { passive: false });
+      }
+
+      function resetNoButton() {
+        noAttempts = 0;
+        var choiceArea = document.getElementById('choiceArea');
+        var yesBtn = document.getElementById('yesBtn');
+        var noHint = document.getElementById('noHint');
+        var noBtn = document.getElementById('noBtn');
+
+        if (!noBtn && choiceArea) {
+          noBtn = document.createElement('button');
+          noBtn.id = 'noBtn';
+          noBtn.type = 'button';
+          noBtn.className = 'px-9 py-4 rounded-2xl text-base font-medium cursor-pointer z-20';
+          noBtn.textContent = 'Нет';
+          choiceArea.appendChild(noBtn);
+          bindNoButtonEvents(noBtn);
+        } else if (noBtn && choiceArea && noBtn.parentElement !== choiceArea) {
+          choiceArea.appendChild(noBtn);
+        }
+
+        if (noBtn) {
+          noBtn.style.display = '';
+          noBtn.style.position = 'relative';
+          noBtn.style.left = '';
+          noBtn.style.top = '';
+          noBtn.textContent = 'Нет';
+        }
+
+        if (yesBtn) {
+          yesBtn.style.transform = 'scale(1)';
+          yesBtn.style.boxShadow = '0 8px 25px rgba(223, 142, 163, 0.32)';
+        }
+        if (noHint) {
+          noHint.style.opacity = '0';
+        }
+      }
+
+      function escapeNoButton(e) {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        var noBtn = document.getElementById('noBtn');
+        var yesBtn = document.getElementById('yesBtn');
+        var noHint = document.getElementById('noHint');
+        if (!noBtn) return;
+
+        noAttempts += 1;
+        var labelIdx = Math.min(noAttempts, noLabels.length - 1);
+        noBtn.textContent = noLabels[labelIdx];
+
+        if (noHint) {
+          noHint.style.opacity = '1';
+        }
+
+        if (yesBtn) {
+          var scale = Math.min(1 + noAttempts * 0.08, 1.4);
+          yesBtn.style.transform = 'scale(' + scale + ')';
+          yesBtn.style.boxShadow = '0 0 ' + (22 + noAttempts * 6) + 'px rgba(241, 168, 184, 0.72)';
+        }
+
+        if (noBtn.parentElement !== document.body) {
+          var rect = noBtn.getBoundingClientRect();
+          noBtn.style.position = 'fixed';
+          noBtn.style.left = rect.left + 'px';
+          noBtn.style.top = rect.top + 'px';
+          document.body.appendChild(noBtn);
+        }
+
+        var margin = 20;
+        var btnW = noBtn.offsetWidth || 120;
+        var btnH = noBtn.offsetHeight || 52;
+        var maxX = Math.max(margin, window.innerWidth - btnW - margin);
+        var maxY = Math.max(margin, window.innerHeight - btnH - margin);
+
+        var yesRect = yesBtn ? yesBtn.getBoundingClientRect() : { left: 0, right: 0, top: 0, bottom: 0 };
+        var newX = margin;
+        var newY = margin;
+
+        for (var i = 0; i < 15; i++) {
+          newX = Math.floor(Math.random() * (maxX - margin)) + margin;
+          newY = Math.floor(Math.random() * (maxY - margin)) + margin;
+
+          var overlaps =
+            newX < yesRect.right + 24 &&
+            newX + btnW > yesRect.left - 24 &&
+            newY < yesRect.bottom + 24 &&
+            newY + btnH > yesRect.top - 24;
+
+          if (!overlaps) break;
+        }
+
+        noBtn.style.left = newX + 'px';
+        noBtn.style.top = newY + 'px';
+      }
+
+      // ===== Переключение экранов =====
+      function goToStage(stageNum) {
+        for (var i = 0; i <= 6; i++) {
+          var section = document.getElementById('stage-' + i);
+          if (!section) continue;
+          if (i === stageNum) {
+            section.classList.remove('hidden');
+          } else {
+            section.classList.add('hidden');
+          }
+        }
+
+        var progressContainer = document.getElementById('progressContainer');
+        var progressBar = document.getElementById('progressBar');
+        var stageLabel = document.getElementById('stageLabel');
+        var progressPercent = document.getElementById('progressPercent');
+
+        if (stageNum >= 1 && stageNum <= totalQuestStages) {
+          progressContainer.classList.remove('hidden');
+          var pct = Math.round((stageNum / totalQuestStages) * 100);
+          progressBar.style.width = pct + '%';
+          stageLabel.textContent = 'Этап ' + stageNum + ' из ' + totalQuestStages;
+          progressPercent.textContent = pct + '%';
+        } else if (stageNum === 6) {
+          progressContainer.classList.remove('hidden');
+          progressBar.style.width = '100%';
+          stageLabel.textContent = 'Финал ❤️';
+          progressPercent.textContent = '100%';
+          removeNoButtonCompletely();
+          renderResults();
+        } else {
+          progressContainer.classList.add('hidden');
+        }
+
+        if (stageNum === 5) {
+          resetNoButton();
+        } else {
+          var noBtnFloating = document.getElementById('noBtn');
+          if (noBtnFloating && noBtnFloating.parentElement === document.body) {
+            removeNoButtonCompletely();
+          }
+        }
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // ===== Прямой обработчик кнопки "Начать квест" =====
+      var startBtn = document.getElementById('startQuestBtn');
+      if (startBtn) {
+        startBtn.addEventListener('click', function () {
+          goToStage(1);
+        });
+      }
+
+      // ===== Кнопки "Дальше" =====
+      document.querySelectorAll('.next-stage-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = parseInt(btn.getAttribute('data-goto'), 10);
+          if (!isNaN(target)) {
+            goToStage(target);
+          }
+        });
+      });
+
+      // ===== Обработка ответов на вопросы 1, 2 и 4 =====
+      document.querySelectorAll('#options-1 .option-btn, #options-2 .option-btn, #options-4 .option-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var stageNum = parseInt(btn.getAttribute('data-stage'), 10);
+          var isCorrect = btn.getAttribute('data-correct') === 'true';
+          var labelText = btn.getAttribute('data-label') || btn.textContent.trim();
+
+          if (!stats[stageNum] || stats[stageNum].solved) return;
+
+          stats[stageNum].attempts += 1;
+          var hint = document.getElementById('hint-' + stageNum);
+          var reply = document.getElementById('reply-' + stageNum);
+          var next = document.getElementById('next-' + stageNum);
+
+          if (isCorrect) {
+            stats[stageNum].solved = true;
+            var group = document.querySelectorAll('#options-' + stageNum + ' .option-btn');
+            group.forEach(function (b) {
+              b.disabled = true;
+              b.classList.remove('wrong', 'shake');
+            });
+            btn.classList.add('correct');
+            if (hint) hint.classList.add('hidden');
+            if (reply) reply.classList.remove('hidden');
+            if (next) next.classList.remove('hidden');
+            launchFxBurst(window.innerWidth / 2, window.innerHeight * 0.48, 40, 'hearts');
+          } else {
+            stats[stageNum].wrongAnswers.push(labelText);
+            btn.classList.remove('shake');
+            void btn.offsetWidth;
+            btn.classList.add('wrong', 'shake');
+            if (hint) {
+              hint.textContent = getRandomWrongPhrase();
+              hint.classList.remove('hidden');
+            }
+          }
+        });
+      });
+
+      // ===== Логика вопроса 3 (дата + номер дома) =====
+      document.querySelectorAll('.stage3-date-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (stats[3].solved) return;
+          document.querySelectorAll('.stage3-date-btn').forEach(function (b) {
+            b.classList.remove('selected', 'wrong');
+          });
+          btn.classList.add('selected');
+          selectedStage3Date = btn.getAttribute('data-date');
+          var hint = document.getElementById('hint-3');
+          if (hint) hint.classList.add('hidden');
+        });
+      });
+
+      var checkStage3Btn = document.getElementById('checkStage3Btn');
+      if (checkStage3Btn) {
+        checkStage3Btn.addEventListener('click', function () {
+          if (stats[3].solved) return;
+
+          var inputEl = document.getElementById('houseInput');
+          var houseVal = inputEl ? inputEl.value.trim() : '';
+          var hint = document.getElementById('hint-3');
+          var reply = document.getElementById('reply-3');
+          var next = document.getElementById('next-3');
+
+          stats[3].attempts += 1;
+
+          var dateOk = selectedStage3Date === '8 ноября';
+          var houseOk = houseVal === '121';
+
+          if (!dateOk || !houseOk) {
+            var wrongParts = [];
+            if (!dateOk) wrongParts.push('дата: ' + (selectedStage3Date || 'не выбрана'));
+            if (!houseOk) wrongParts.push('дом: ' + (houseVal || 'не введён'));
+            stats[3].wrongAnswers.push(wrongParts.join(', '));
+
+            if (hint) {
+              hint.textContent = getRandomWrongPhrase();
+              hint.classList.remove('hidden');
+            }
+            if (inputEl && !houseOk) {
+              inputEl.classList.remove('shake');
+              void inputEl.offsetWidth;
+              inputEl.classList.add('shake');
+            }
+            return;
+          }
+
+          stats[3].solved = true;
+          if (hint) hint.classList.add('hidden');
+          if (inputEl) inputEl.disabled = true;
+          checkStage3Btn.disabled = true;
+          checkStage3Btn.classList.add('opacity-70');
+          document.querySelectorAll('.stage3-date-btn').forEach(function (b) {
+            b.disabled = true;
+            if (b.classList.contains('selected')) {
+              b.classList.add('correct');
+            }
+          });
+          if (reply) reply.classList.remove('hidden');
+          if (next) next.classList.remove('hidden');
+          launchFxBurst(window.innerWidth / 2, window.innerHeight * 0.48, 44, 'hearts');
+        });
+      }
+
+      // ===== Финальный вопрос (Да / Нет) =====
+      bindNoButtonEvents(document.getElementById('noBtn'));
+
+      var yesBtn = document.getElementById('yesBtn');
+      if (yesBtn) {
+        yesBtn.addEventListener('click', function () {
+          removeNoButtonCompletely();
+          launchFxBurst(window.innerWidth / 2, window.innerHeight * 0.45, 95, 'celebrate');
+          setTimeout(function () {
+            launchFxBurst(window.innerWidth * 0.3, window.innerHeight * 0.35, 50, 'hearts');
+          }, 260);
+          setTimeout(function () {
+            launchFxBurst(window.innerWidth * 0.7, window.innerHeight * 0.35, 50, 'hearts');
+          }, 460);
+          goToStage(6);
+        });
+      }
+
+      // ===== Открытие конверта =====
+      var envelope = document.getElementById('envelope');
+      if (envelope) {
+        envelope.addEventListener('click', function () {
+          if (envelope.classList.contains('open')) return;
+          envelope.classList.add('open');
+          setTimeout(function () {
+            document.getElementById('envelopeBox').classList.add('hidden');
+            document.getElementById('letterCard').classList.remove('hidden');
+            launchFxBurst(window.innerWidth / 2, window.innerHeight * 0.45, 75, 'celebrate');
+          }, 620);
+        });
+      }
+
+      // ===== Обработка фотографии и загрузка с устройства =====
+      var couplePhoto = document.getElementById('couplePhoto');
+      var photoFallback = document.getElementById('photoFallback');
+      if (couplePhoto) {
+        couplePhoto.addEventListener('error', function () {
+          couplePhoto.classList.add('hidden');
+          if (photoFallback) photoFallback.classList.remove('hidden');
+        });
+      }
+
+      var photoUploadInput = document.getElementById('photoUploadInput');
+      if (photoUploadInput) {
+        photoUploadInput.addEventListener('change', function (event) {
+          var file = event.target.files && event.target.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function (e) {
+            if (couplePhoto && e.target && e.target.result) {
+              couplePhoto.src = e.target.result;
+              couplePhoto.classList.remove('hidden');
+            }
+            if (photoFallback) {
+              photoFallback.classList.add('hidden');
+            }
+            showToast('Фото добавлено!');
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // ===== Планы на 2027 год и кнопка "Я согласна" =====
+      function updateAgreeButtonState() {
+        var btn = document.getElementById('agreePlansBtn');
+        var hint = document.getElementById('agreePlansHint');
+        if (!btn) return;
+
+        var checkboxes = Array.prototype.slice.call(document.querySelectorAll('.plan-checkbox'));
+        var allChecked = checkboxes.length > 0 && checkboxes.every(function (cb) { return cb.checked; });
+
+        if (agreed) {
+          btn.disabled = true;
+          btn.textContent = 'Согласие принято ❤️';
+          btn.className = 'w-full sm:w-auto px-9 py-3.5 rounded-2xl text-sm font-semibold tracking-wide transition-all duration-300 bg-gradient-to-r from-emerald-400 to-teal-400 text-emerald-950 shadow-lg shadow-emerald-400/30 cursor-default';
+          if (hint) hint.textContent = 'Ура, наши планы на 2027 год официально закреплены!';
+          return;
+        }
+
+        if (allChecked) {
+          btn.disabled = false;
+          btn.textContent = 'Я согласна';
+          btn.className = 'accent-btn w-full sm:w-auto px-9 py-3.5 rounded-2xl text-sm font-semibold tracking-wide cursor-pointer';
+          if (hint) hint.textContent = 'Все пункты отмечены! Нажимай кнопку';
+        } else {
+          btn.disabled = true;
+          btn.textContent = 'Я согласна';
+          btn.className = 'w-full sm:w-auto px-9 py-3.5 rounded-2xl text-sm font-semibold tracking-wide transition-all duration-300 bg-stone-300 text-stone-500 cursor-not-allowed opacity-60';
+          if (hint) hint.textContent = 'Отметь все 4 галочки выше, чтобы кнопка загорелась';
+        }
+      }
+
+      document.querySelectorAll('.plan-checkbox').forEach(function (checkbox) {
+        checkbox.addEventListener('change', function () {
+          var labelText = checkbox.parentElement.querySelector('.plan-text');
+          if (labelText) {
+            labelText.classList.toggle('line-through', checkbox.checked);
+            labelText.classList.toggle('text-stone-400', checkbox.checked);
+          }
+          if (!checkbox.checked && agreed) {
+            agreed = false;
+          }
+          updateAgreeButtonState();
+          renderResults();
+        });
+      });
+
+      var agreePlansBtn = document.getElementById('agreePlansBtn');
+      if (agreePlansBtn) {
+        agreePlansBtn.addEventListener('click', function () {
+          if (agreed) return;
+          var checkboxes = Array.prototype.slice.call(document.querySelectorAll('.plan-checkbox'));
+          var allChecked = checkboxes.length > 0 && checkboxes.every(function (cb) { return cb.checked; });
+          if (!allChecked) return;
+
+          agreed = true;
+          updateAgreeButtonState();
+          renderResults();
+          launchFxBurst(window.innerWidth / 2, window.innerHeight * 0.55, 65, 'hearts');
+          showToast('Согласие принято ❤️');
+        });
+      }
+
+      // ===== Отчёт для Никиты =====
+      function formatAttemptsWord(n) {
+        if (n % 10 === 1 && n % 100 !== 11) return 'попытка';
+        if ((n % 10 === 2 || n % 10 === 3 || n % 10 === 4) && !(n % 100 >= 12 && n % 100 <= 14)) return 'попытки';
+        return 'попыток';
+      }
+
+      function renderResults() {
+        var listEl = document.getElementById('resultsList');
+        var totalBadge = document.getElementById('totalAttemptsBadge');
+        if (!listEl || !totalBadge) return;
+        listEl.innerHTML = '';
+
+        var total = 0;
+        [1, 2, 3, 4].forEach(function (num) {
+          var s = stats[num];
+          total += s.attempts;
+          var wrongHtml = s.wrongAnswers.length > 0
+            ? '<p class="text-xs text-rose-200/85 mt-1">Ошибки до правильного: ' + s.wrongAnswers.join(', ') + '</p>'
+            : '<p class="text-xs text-emerald-200/85 mt-1">С первого раза без ошибок</p>';
+
+          var row = document.createElement('div');
+          row.className = 'p-3.5 rounded-2xl bg-white/5 border border-white/10';
+          row.innerHTML =
+            '<div class="flex items-center justify-between gap-2">' +
+              '<span class="font-medium text-amber-50">' + questionTitles[num] + '</span>' +
+              '<span class="text-xs px-2.5 py-1 rounded-full bg-amber-200/15 text-amber-100 whitespace-nowrap">' + s.attempts + ' ' + formatAttemptsWord(s.attempts) + '</span>' +
+            '</div>' +
+            wrongHtml;
+          listEl.appendChild(row);
+        });
+
+        totalBadge.textContent = 'Всего попыток: ' + total;
+
+        var checkboxes = Array.prototype.slice.call(document.querySelectorAll('.plan-checkbox'));
+        var checkedCount = checkboxes.filter(function (cb) { return cb.checked; }).length;
+        var plansRow = document.createElement('div');
+        plansRow.className = 'p-3.5 rounded-2xl bg-white/5 border border-white/10 mt-1';
+        var badgeHtml = agreed
+          ? '<span class="text-xs px-2.5 py-1 rounded-full bg-emerald-400/20 text-emerald-200 whitespace-nowrap">Я согласна ❤️</span>'
+          : '<span class="text-xs px-2.5 py-1 rounded-full bg-rose-300/15 text-rose-100 whitespace-nowrap">Отмечено: ' + checkedCount + ' из ' + checkboxes.length + '</span>';
+
+        var itemsHtml = checkboxes.map(function (cb) {
+          var mark = cb.checked ? '✓' : '○';
+          var title = cb.getAttribute('data-plan-title') || '';
+          var colorClass = cb.checked ? 'text-emerald-100/95' : 'text-slate-300/75';
+          return '<li class="text-xs ' + colorClass + '">' + mark + ' ' + title + '</li>';
+        }).join('');
+
+        plansRow.innerHTML =
+          '<div class="flex items-center justify-between gap-2 mb-2">' +
+            '<span class="font-medium text-amber-50">Планы на 2027 год</span>' +
+            badgeHtml +
+          '</div>' +
+          '<ul class="space-y-1">' + itemsHtml + '</ul>';
+        listEl.appendChild(plansRow);
+      }
+
+      function buildResultsText() {
+        var total = 0;
+        var lines = ['Результаты новогоднего квеста для Кусь:'];
+        [1, 2, 3, 4].forEach(function (num) {
+          var s = stats[num];
+          total += s.attempts;
+          var line = questionTitles[num] + ': ' + s.attempts + ' ' + formatAttemptsWord(s.attempts);
+          if (s.wrongAnswers.length > 0) {
+            line += ' (ошибки: ' + s.wrongAnswers.join(', ') + ')';
+          } else {
+            line += ' (с первого раза)';
+          }
+          lines.push(line);
+        });
+        lines.push('Всего попыток: ' + total);
+        lines.push('Попыток нажать Нет: ' + noAttempts);
+        lines.push('');
+        lines.push('Планы на 2027 год:');
+        document.querySelectorAll('.plan-checkbox').forEach(function (cb) {
+          var mark = cb.checked ? '[x]' : '[ ]';
+          var title = cb.getAttribute('data-plan-title') || '';
+          lines.push(mark + ' ' + title);
+        });
+        lines.push('Кнопка Я согласна: ' + (agreed ? 'Нажата (согласие принято!)' : 'Пока не нажата'));
+        return lines.join('\n');
+      }
+
+      var scrollToResultsBtn = document.getElementById('scrollToResultsBtn');
+      if (scrollToResultsBtn) {
+        scrollToResultsBtn.addEventListener('click', function () {
+          document.getElementById('resultsCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+
+      var copyResultsBtn = document.getElementById('copyResultsBtn');
+      if (copyResultsBtn) {
+        copyResultsBtn.addEventListener('click', function () {
+          var ok = copyTextToClipboard(buildResultsText());
+          if (ok) {
+            copyResultsBtn.textContent = 'Скопировано!';
+            showToast('Скопировано!');
+            setTimeout(function () {
+              copyResultsBtn.textContent = 'Скопировать результат';
+            }, 2200);
+          } else {
+            showToast('Не удалось скопировать');
+          }
+        });
+      }
+
+      var sendTelegramBtn = document.getElementById('sendTelegramBtn');
+      if (sendTelegramBtn) {
+        sendTelegramBtn.addEventListener('click', function () {
+          copyTextToClipboard(buildResultsText());
+          document.getElementById('tgInstruction').classList.remove('hidden');
+          showToast('Скопировано! Открываю Telegram');
+          window.open('https://t.me/Neloron', '_blank', 'noopener,noreferrer');
+        });
+      }
+
+      var restartQuestBtn = document.getElementById('restartQuestBtn');
+      if (restartQuestBtn) {
+        restartQuestBtn.addEventListener('click', function () {
+          stats = createEmptyStats();
+          selectedStage3Date = null;
+          agreed = false;
+
+          var inputEl = document.getElementById('houseInput');
+          if (inputEl) {
+            inputEl.value = '';
+            inputEl.disabled = false;
+          }
+          var checkBtn = document.getElementById('checkStage3Btn');
+          if (checkBtn) {
+            checkBtn.disabled = false;
+            checkBtn.classList.remove('opacity-70');
+          }
+          document.getElementById('tgInstruction').classList.add('hidden');
+
+          [1, 2, 3, 4].forEach(function (num) {
+            document.querySelectorAll('#options-' + num + ' .option-btn').forEach(function (btn) {
+              btn.disabled = false;
+              btn.classList.remove('selected', 'correct', 'wrong', 'shake');
+            });
+            document.getElementById('hint-' + num).classList.add('hidden');
+            document.getElementById('reply-' + num).classList.add('hidden');
+            document.getElementById('next-' + num).classList.add('hidden');
+          });
+
+          document.querySelectorAll('.plan-checkbox').forEach(function (cb) {
+            cb.checked = false;
+            var labelText = cb.parentElement.querySelector('.plan-text');
+            if (labelText) {
+              labelText.classList.remove('line-through', 'text-stone-400');
+            }
+          });
+          updateAgreeButtonState();
+
+          if (envelope) envelope.classList.remove('open');
+          document.getElementById('envelopeBox').classList.remove('hidden');
+          document.getElementById('letterCard').classList.add('hidden');
+
+          goToStage(0);
+        });
+      }
+
+      // ===== Анимация падающего снега, звёзд и салюта из сердечек =====
+      var snowCanvas = document.getElementById('snowCanvas');
+      var snowCtx = snowCanvas.getContext('2d');
+      var fxCanvas = document.getElementById('fxCanvas');
+      var fxCtx = fxCanvas.getContext('2d');
+      var snowflakes = [];
+      var stars = [];
+      var fxParticles = [];
+
+      function resizeCanvases() {
+        snowCanvas.width = window.innerWidth;
+        snowCanvas.height = window.innerHeight;
+        fxCanvas.width = window.innerWidth;
+        fxCanvas.height = window.innerHeight;
+      }
+
+      function initSnow() {
+        snowflakes = [];
+        stars = [];
+        var count = Math.min(90, Math.floor(window.innerWidth / 14));
+        for (var i = 0; i < count; i++) {
+          snowflakes.push({
+            x: Math.random() * snowCanvas.width,
+            y: Math.random() * snowCanvas.height,
+            r: Math.random() * 2.5 + 0.6,
+            speedY: Math.random() * 0.7 + 0.25,
+            speedX: (Math.random() - 0.5) * 0.4,
+            opacity: Math.random() * 0.55 + 0.2
+          });
+        }
+        var starCount = Math.min(45, Math.floor(window.innerWidth / 28));
+        for (var j = 0; j < starCount; j++) {
+          stars.push({
+            x: Math.random() * snowCanvas.width,
+            y: Math.random() * snowCanvas.height * 0.65,
+            r: Math.random() * 1.3 + 0.4,
+            phase: Math.random() * Math.PI * 2,
+            speed: Math.random() * 0.02 + 0.008
+          });
+        }
+      }
+
+      function drawSnow() {
+        snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+
+        for (var j = 0; j < stars.length; j++) {
+          var s = stars[j];
+          s.phase += s.speed;
+          var alpha = 0.25 + (Math.sin(s.phase) * 0.5 + 0.5) * 0.55;
+          snowCtx.beginPath();
+          snowCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          snowCtx.fillStyle = 'rgba(255, 238, 205, ' + alpha + ')';
+          snowCtx.fill();
+        }
+
+        for (var i = 0; i < snowflakes.length; i++) {
+          var f = snowflakes[i];
+          snowCtx.beginPath();
+          snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          snowCtx.fillStyle = 'rgba(255, 248, 240, ' + f.opacity + ')';
+          snowCtx.fill();
+
+          f.y += f.speedY;
+          f.x += f.speedX;
+
+          if (f.y > snowCanvas.height) {
+            f.y = -6;
+            f.x = Math.random() * snowCanvas.width;
+          }
+          if (f.x > snowCanvas.width) f.x = 0;
+          if (f.x < 0) f.x = snowCanvas.width;
+        }
+        requestAnimationFrame(drawSnow);
+      }
+
+      function drawHeart(ctx, x, y, size, color) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, size * 0.3);
+        ctx.bezierCurveTo(-size * 0.5, -size * 0.25, -size, size * 0.35, 0, size);
+        ctx.bezierCurveTo(size, size * 0.35, size * 0.5, -size * 0.25, 0, size * 0.3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function launchFxBurst(originX, originY, amount, mode) {
+        var palette = ['#f4a7b9', '#f7d19d', '#ffffff', '#e87996', '#ffe4c4'];
+        for (var i = 0; i < amount; i++) {
+          var angle = Math.random() * Math.PI * 2;
+          var speed = Math.random() * (mode === 'celebrate' ? 6.2 : 4.6) + 1.4;
+          var isHeart = Math.random() < (mode === 'hearts' ? 0.65 : 0.48);
+          fxParticles.push({
+            x: originX,
+            y: originY,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 2.2,
+            size: isHeart ? Math.random() * 8 + 7 : Math.random() * 4 + 2,
+            alpha: 1,
+            decay: Math.random() * 0.013 + 0.008,
+            color: palette[Math.floor(Math.random() * palette.length)],
+            isHeart: isHeart
+          });
+        }
+      }
+
+      function drawFx() {
+        fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+        for (var i = fxParticles.length - 1; i >= 0; i--) {
+          var p = fxParticles[i];
+          fxCtx.globalAlpha = Math.max(0, p.alpha);
+          if (p.isHeart) {
+            drawHeart(fxCtx, p.x, p.y, p.size, p.color);
+          } else {
+            fxCtx.fillStyle = p.color;
+            fxCtx.beginPath();
+            fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            fxCtx.fill();
+          }
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.065;
+          p.alpha -= p.decay;
+          if (p.alpha <= 0) fxParticles.splice(i, 1);
+        }
+        fxCtx.globalAlpha = 1;
+        requestAnimationFrame(drawFx);
+      }
+
+      window.addEventListener('resize', function () {
+        resizeCanvases();
+        initSnow();
+      });
+
+      resizeCanvases();
+      initSnow();
+      updateAgreeButtonState();
+      drawSnow();
+      drawFx();
+    });
+  </script>
+</body>
+</html>
